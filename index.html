@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scale Factor Calculator | BildGroup</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#1A1919; --surface:#252424; --border:#383637;
+    --green:#7CBC40; --green-dk:#5AA530; --amber:#E8A838;
+    --blue:#4A9FD9; --red:#E55555; --text:#E8E8E8; --muted:#97999B; --black:#000000;
+  }
+  body { font-family:Montserrat,Arial,sans-serif; background:var(--bg); color:var(--text);
+    min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:0 0 64px; }
+  .top-bar { width:100%; background:var(--black); padding:18px 32px; display:flex;
+    align-items:center; justify-content:space-between; border-bottom:3px solid var(--green); margin-bottom:36px; }
+  .top-bar img { height:42px; display:block; }
+  .top-bar-right { text-align:right; }
+  .tool-name { font-size:1.1rem; font-weight:700; color:#fff; letter-spacing:0.04em; text-transform:uppercase; }
+  .tool-sub  { font-size:0.72rem; font-weight:500; color:var(--muted); letter-spacing:0.06em; text-transform:uppercase; margin-top:3px; }
+  .wrap { width:100%; max-width:640px; padding:0 16px; }
+  .section-label { font-size:0.7rem; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:var(--green); margin-bottom:12px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:24px; margin-bottom:16px; }
+  .field { display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
+  label { font-size:0.7rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); }
+  .coord-row { display:flex; gap:10px; align-items:stretch; }
+  .input-wrap { position:relative; flex:1; display:flex; align-items:center; }
+  .paste-icon { position:absolute; right:12px; color:var(--muted); pointer-events:none; }
+  input[type="text"], input[type="number"] {
+    width:100%; background:#1A1919; border:1px solid var(--border); border-radius:5px;
+    color:var(--text); font-family:Montserrat,Arial,sans-serif; font-size:0.95rem; font-weight:500;
+    padding:11px 40px 11px 13px; transition:border-color 0.2s; -moz-appearance:textfield; }
+  input[type="number"] { padding-right:13px; }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance:none; }
+  input:focus { outline:none; border-color:var(--green); }
+  input.valid   { border-color:var(--green); }
+  input.invalid { border-color:var(--red); }
+  /* icon buttons */
+  .icon-btn {
+    flex-shrink:0; display:flex; align-items:center; gap:7px; padding:0 14px; height:43px;
+    background:#1A1919; border:1px solid var(--border); border-radius:5px; color:var(--muted);
+    font-family:Montserrat,Arial,sans-serif; font-size:0.72rem; font-weight:700;
+    letter-spacing:0.06em; text-transform:uppercase; cursor:pointer; white-space:nowrap;
+    transition:border-color 0.2s,color 0.2s,background 0.2s; }
+  .icon-btn:hover  { border-color:var(--green); color:var(--green); background:#192412; }
+  .icon-btn.amber:hover { border-color:var(--amber); color:var(--amber); background:#241c0a; }
+  .icon-btn.blue:hover  { border-color:var(--blue);  color:var(--blue);  background:#0d1a24; }
+  .icon-btn:disabled { opacity:0.4; cursor:not-allowed; }
+  .icon-btn .spin { display:none; width:13px; height:13px; border:2px solid var(--muted);
+    border-top-color:currentColor; border-radius:50%; animation:spn 0.7s linear infinite; flex-shrink:0; }
+  .icon-btn.loading .spin { display:inline-block; }
+  .icon-btn.loading svg   { display:none; }
+  .icon-btn.loading { border-color:var(--green); color:var(--green); }
+  .icon-btn.loading.amber { border-color:var(--amber); color:var(--amber); }
+  @keyframes spn { to { transform:rotate(360deg); } }
+  .hint { font-size:0.68rem; color:var(--muted); font-weight:400; }
+  .hint code { background:#2e2d2d; border-radius:3px; padding:1px 5px; font-family:monospace; color:var(--text); font-size:0.75rem; }
+  .parsed-preview { display:none; background:#192412; border:1px solid #2d4019; border-radius:5px;
+    padding:9px 13px; font-size:0.75rem; font-weight:600; color:var(--green); margin-top:4px; }
+  .parsed-preview.show { display:block; }
+  .acc-badge { display:inline-block; margin-left:8px; font-size:0.65rem; font-weight:700;
+    letter-spacing:0.08em; text-transform:uppercase; padding:2px 6px; border-radius:3px;
+    background:#2d4019; color:var(--green); vertical-align:middle; }
+  .acc-badge.warn { background:#3a2c00; color:var(--amber); }
+  .divider { border:none; border-top:1px solid var(--border); margin:18px 0 16px; }
+  /* elevation section */
+  .elev-btns { display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
+  .elev-note { font-size:0.68rem; margin-top:6px; line-height:1.5; }
+  .elev-note.idle    { color:var(--muted); }
+  .elev-note.ok-smes { color:var(--green); font-weight:600; }
+  .elev-note.ok-dem  { color:var(--amber); font-weight:600; }
+  .elev-note.err     { color:var(--red); }
+  /* smes mark info box */
+  .mark-box { display:none; background:#0d1a24; border:1px solid #1a3a50; border-radius:6px;
+    padding:11px 14px; margin-top:8px; font-size:0.75rem; line-height:1.6; color:var(--muted); }
+  .mark-box.show { display:block; }
+  .mark-box strong { color:var(--blue); }
+  .mark-box a { color:var(--blue); text-decoration:none; font-weight:600; }
+  .mark-box a:hover { text-decoration:underline; }
+  /* main calc button */
+  .btn { width:100%; padding:12px; background:var(--green); color:#fff; border:none; border-radius:5px;
+    font-family:Montserrat,Arial,sans-serif; font-size:0.95rem; font-weight:700; letter-spacing:0.08em;
+    text-transform:uppercase; cursor:pointer; margin-top:6px; transition:background 0.15s; }
+  .btn:hover { background:var(--green-dk); }
+  .err-box { background:#2a1010; border:1px solid #5c1f1f; border-radius:5px; padding:11px 14px;
+    color:var(--red); font-size:0.82rem; font-weight:500; margin-top:10px; display:none; }
+  .err-box.show { display:block; }
+  /* results */
+  .results { display:none; }
+  .results.show { display:block; }
+  .status { background:#192412; border:1px solid #2d4019; border-radius:5px; padding:11px 14px;
+    font-size:0.8rem; font-weight:600; color:var(--green); letter-spacing:0.02em; margin-bottom:14px;
+    display:flex; align-items:center; gap:8px; }
+  .status.warn { background:#241c0a; border-color:#50390a; color:var(--amber); }
+  .status-dot  { width:8px; height:8px; border-radius:50%; background:currentColor; flex-shrink:0; }
+  .kpi-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; }
+  .kpi { background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:14px 16px; }
+  .kpi.accent { border-color:var(--green); background:#1a2410; }
+  .kl { font-size:0.67rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+  .kv { font-size:1.4rem; font-weight:700; color:#fff; line-height:1; }
+  .kpi.accent .kv { color:var(--green); font-size:1.65rem; }
+  .ks { font-size:0.72rem; font-weight:500; color:var(--muted); margin-top:5px; }
+  .interp { background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--green);
+    border-radius:6px; padding:14px 16px; font-size:0.82rem; font-weight:500; color:var(--muted); line-height:1.6; }
+  .interp strong { color:var(--text); font-weight:700; }
+  .footer { margin-top:32px; font-size:0.7rem; font-weight:500; color:var(--muted); text-align:center; line-height:1.7; max-width:640px; padding:0 16px; }
+  .footer a { color:var(--green); text-decoration:none; }
+  .footer a:hover { color:var(--green-dk); }
+  @media (max-width:480px) {
+    .kpi-grid { grid-template-columns:1fr; }
+    .top-bar  { padding:14px 16px; }
+    .top-bar img { height:32px; }
+    .tool-name { font-size:0.85rem; }
+    .icon-btn span { display:none; }
+    .icon-btn { padding:0 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="top-bar">
+  <img src="data:image/png;base64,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" alt="BildGroup">
+  <div class="top-bar-right"><div class="tool-name">Scale Factor Calculator</div><div class="tool-sub">GDA2020 / MGA2020 &middot; Machine Control</div></div>
+</div>
+<div class="wrap">
+<div class="card">
+  <div class="section-label">&#9656; Coordinates</div>
+  <div class="field">
+    <label>Latitude, Longitude</label>
+    <div class="coord-row">
+      <div class="input-wrap">
+        <input type="text" id="coords" placeholder="-37.751775, 144.703350" oninput="previewCoords()" onpaste="setTimeout(previewCoords,50)">
+        <svg class="paste-icon" viewBox="0 0 20 20" width="16" height="16" fill="currentColor"><path d="M8 2a1 1 0 000 2h2a1 1 0 100-2H8z"/><path d="M3 5a2 2 0 012-2 3 3 0 003 3h4a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H5a2 2 0 01-2-2V5z"/></svg>
+      </div>
+      <button class="icon-btn" id="locBtn" onclick="getLocation()" title="Use my current location">
+        <div class="spin"></div>
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+        <span>My Location</span>
+      </button>
+    </div>
+    <span class="hint">Paste from Google Maps &mdash; e.g. <code>-37.751775, 144.703350</code> &mdash; or use My Location</span>
+    <div class="parsed-preview" id="preview"></div>
+  </div>
+  <hr class="divider">
+  <div class="section-label">&#9656; AHD Height</div>
+  <div class="field">
+    <label>Height (m)</label>
+    <div class="input-wrap"><input type="number" id="elev" step="any" placeholder="e.g. 50.000"></div>
+  </div>
+  <div class="elev-btns">
+    <button class="icon-btn" id="smesBtn" onclick="fetchSMESFromInput()" title="Look up nearest SMES survey mark">
+      <div class="spin"></div>
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <span>SMES Lookup</span>
+    </button>
+    <button class="icon-btn amber" id="demBtn" onclick="fetchDEMFromInput()" title="Fetch Copernicus terrain elevation">
+      <div class="spin"></div>
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
+      <span>Terrain (DEM)</span>
+    </button>
+  </div>
+  <div class="elev-note idle" id="elevNote">Use <strong>SMES Lookup</strong> for an official levelled AHD height from the nearest survey mark (most accurate). Use <strong>Terrain (DEM)</strong> for approximate Copernicus elevation (±4 m). Or enter a height manually.</div>
+  <div class="mark-box" id="markBox"></div>
+  <button class="btn" onclick="calculate()">&#9654; Calculate Scale Factor</button>
+  <div class="err-box" id="errBox"></div>
+</div>
+<div class="results" id="results">
+  <div class="status" id="statusBar"><div class="status-dot"></div><span id="statusTxt">Calculation complete.</span></div>
+  <div class="kpi-grid">
+    <div class="kpi accent"><div class="kl">Point Scale Factor (k)</div><div class="kv" id="rPSF">-</div><div class="ks" id="rPSFppm">-</div></div>
+    <div class="kpi" id="csfKpi"><div class="kl">Combined Scale Factor</div><div class="kv" id="rCSF">-</div><div class="ks" id="rCSFsub">No height entered</div></div>
+    <div class="kpi"><div class="kl">MGA Zone</div><div class="kv" id="rZone">-</div></div>
+    <div class="kpi"><div class="kl">Approx. MGA Easting</div><div class="kv" id="rEast">-</div><div class="ks">metres</div></div>
+    <div class="kpi"><div class="kl">Grid Convergence</div><div class="kv" id="rConv">-</div><div class="ks">Degrees (approx.)</div></div>
+    <div class="kpi"><div class="kl">Height Factor</div><div class="kv" id="rHF">-</div><div class="ks" id="rHFsub">No height entered</div></div>
+  </div>
+  <div class="interp" id="interp"></div>
+</div>
+<div class="footer">
+  GDA2020 / MGA2020 &middot; GRS80 ellipsoid &middot; k&#8320; = 0.9996 &middot; Krueger series<br>
+  AHD heights: <a href="https://maps.land.vic.gov.au/lassi" target="_blank">SMES via LASSI (SGV)</a> (primary) &middot; <a href="https://open-meteo.com/en/docs/elevation-api" target="_blank">Open-Meteo Copernicus DEM</a> (fallback)<br>
+  For precise cadastral work verify with the <a href="https://www.propertyandlandtitles.vic.gov.au/surveying/geodetic-survey/geocentric-datum-of-australia" target="_blank">SGV GDA2020 spreadsheet</a>.<br>
+  BildGroup Machine Control &middot; Survey Tools v1.2
+</div>
+</div>
+<script>
+
+var a   = 6378137.0;
+var f   = 1 / 298.257222101;
+var e2  = 2*f - f*f;
+var ep2 = e2 / (1 - e2);
+var k0  = 0.9996;
+var R   = 6371000;
+
+function d2r(d) { return d * Math.PI / 180; }
+function r2d(r) { return r * 180 / Math.PI; }
+
+function parseCoords(raw) {
+  var parts = raw.trim().split(",");
+  if (parts.length < 2) return null;
+  var lat = parseFloat(parts[0].trim());
+  var lon = parseFloat(parts[1].trim());
+  if (isNaN(lat) || isNaN(lon)) return null;
+  if (lat < -90  || lat > 90)  return null;
+  if (lon < -180 || lon > 180) return null;
+  return {lat: lat, lon: lon};
+}
+
+function previewCoords(accMetres) {
+  var raw  = document.getElementById("coords").value;
+  var inp  = document.getElementById("coords");
+  var prev = document.getElementById("preview");
+  if (!raw.trim()) { inp.className = ""; prev.className = "parsed-preview"; return; }
+  var c = parseCoords(raw);
+  if (c) {
+    inp.className = "valid";
+    prev.className = "parsed-preview show";
+    var accHtml = "";
+    if (accMetres !== undefined) {
+      var cls = accMetres <= 20 ? "acc-badge" : "acc-badge warn";
+      accHtml = '<span class="' + cls + '">\u00b1' + Math.round(accMetres) + ' m GPS<' + '/span>';
+    }
+    prev.innerHTML = "Lat: " + c.lat.toFixed(6) + "\u00b0 &nbsp;|&nbsp; Lon: " + c.lon.toFixed(6) + "\u00b0" + accHtml;
+  } else {
+    inp.className = "invalid";
+    prev.className = "parsed-preview";
+  }
+}
+
+/* ── helpers ── */
+function setElevNote(msg, cls) {
+  var el = document.getElementById("elevNote");
+  el.textContent = msg;
+  el.className = "elev-note " + cls;
+}
+function setBtnLoading(id, on, amberClass) {
+  var btn = document.getElementById(id);
+  btn.className = "icon-btn" + (amberClass ? " amber" : "") + (on ? " loading" + (amberClass ? " amber" : "") : "");
+  btn.disabled = on;
+}
+
+/* ── My Location ── */
+function getLocation() {
+  var errEl = document.getElementById("errBox");
+  errEl.className = "err-box";
+  if (!navigator.geolocation) {
+    errEl.textContent = "Geolocation is not supported by this browser.";
+    errEl.className = "err-box show";
+    return;
+  }
+  setBtnLoading("locBtn", true, false);
+  navigator.geolocation.getCurrentPosition(
+    function(pos) {
+      var lat = pos.coords.latitude;
+      var lon = pos.coords.longitude;
+      document.getElementById("coords").value = lat.toFixed(6) + ", " + lon.toFixed(6);
+      previewCoords(pos.coords.accuracy);
+      setBtnLoading("locBtn", false, false);
+      fetchSMES(lat, lon);
+    },
+    function(e) {
+      setBtnLoading("locBtn", false, false);
+      var msg = "Could not get your location.";
+      if (e.code === 1) msg = "Location access denied. Please allow location access in your browser settings.";
+      if (e.code === 2) msg = "Location unavailable. Check your GPS or network connection.";
+      if (e.code === 3) msg = "Location request timed out. Please try again.";
+      errEl.textContent = msg;
+      errEl.className = "err-box show";
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+  );
+}
+
+/* ── SMES nearest mark lookup ── */
+function fetchSMESFromInput() {
+  var raw = document.getElementById("coords").value;
+  var c   = parseCoords(raw);
+  if (!c) {
+    document.getElementById("errBox").textContent = "Enter valid coordinates first.";
+    document.getElementById("errBox").className = "err-box show";
+    return;
+  }
+  fetchSMES(c.lat, c.lon);
+}
+
+function haversineM(lat1, lon1, lat2, lon2) {
+  var R2 = 6371000;
+  var dLat = d2r(lat2 - lat1);
+  var dLon = d2r(lon2 - lon1);
+  var a2 = Math.sin(dLat/2)*Math.sin(dLat/2) +
+            Math.cos(d2r(lat1))*Math.cos(d2r(lat2))*Math.sin(dLon/2)*Math.sin(dLon/2);
+  return R2 * 2 * Math.atan2(Math.sqrt(a2), Math.sqrt(1-a2));
+}
+
+function fetchSMES(lat, lon) {
+  setBtnLoading("smesBtn", true, false);
+  setElevNote("Searching SMES for nearest survey mark\u2026", "idle");
+  document.getElementById("markBox").className = "mark-box";
+
+  /* SMES getMarkInformation endpoint — searches within 2km radius */
+  var url = "https://maps.land.vic.gov.au/lassi/SmesSurveyMarkRestServlet" +
+            "?lat=" + lat + "&lon=" + lon + "&radius=2000&format=json";
+
+  fetch(url)
+    .then(function(r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    })
+    .then(function(data) {
+      setBtnLoading("smesBtn", false, false);
+      /* SMES returns marks array — find nearest with a valid AHD height */
+      var marks = (data && data.marks) ? data.marks : (Array.isArray(data) ? data : []);
+      var best = null;
+      var bestDist = Infinity;
+      for (var i = 0; i < marks.length; i++) {
+        var m = marks[i];
+        var mLat = parseFloat(m.latitude  || m.lat || m.LATITUDE);
+        var mLon = parseFloat(m.longitude || m.lon || m.LONGITUDE);
+        var mAhd = parseFloat(m.ahd_ht   || m.AHD_HT || m.height || m.HEIGHT);
+        if (isNaN(mLat) || isNaN(mLon) || isNaN(mAhd) || mAhd <= -999) continue;
+        var dist = haversineM(lat, lon, mLat, mLon);
+        if (dist < bestDist) { bestDist = dist; best = m; best._dist = dist; best._ahd = mAhd; }
+      }
+      if (best) {
+        var ahd    = best._ahd;
+        var dist   = Math.round(best._dist);
+        var name   = best.pm_number || best.name || best.NAME || best.PM || "Survey Mark";
+        var status = best.mark_stat || best.status || best.STATUS || "";
+        document.getElementById("elev").value = ahd.toFixed(3);
+        setElevNote("AHD height from SMES mark " + name + " (" + dist + " m away" + (status ? ", " + status : "") + "). Official levelled height \u2014 most accurate source.", "ok-smes");
+        var lassiUrl = "https://maps.land.vic.gov.au/lassi/SmesUI.jsp";
+        document.getElementById("markBox").innerHTML =
+          "<strong>" + name + "<" + "/strong>" +
+          " &nbsp;\u2022&nbsp; " + dist + " m from your location" +
+          (status ? " &nbsp;\u2022&nbsp; Status: " + status : "") +
+          "<br>AHD Height: <strong>" + ahd.toFixed(3) + " m<" + "/strong>" +
+          " &nbsp;\u2022&nbsp; <a href=\"" + lassiUrl + "\" target=\"_blank\">View in LASSI SMES \u2192<" + "/a>";
+        document.getElementById("markBox").className = "mark-box show";
+      } else {
+        setElevNote("No marks with AHD heights found within 2 km. Falling back to terrain elevation\u2026", "idle");
+        fetchDEM(lat, lon);
+      }
+    })
+    .catch(function(err) {
+      setBtnLoading("smesBtn", false, false);
+      /* SMES API unavailable (endpoint may have changed with new LASSI) — fall back to DEM */
+      setElevNote("SMES unavailable \u2014 falling back to Copernicus terrain elevation\u2026", "idle");
+      fetchDEM(lat, lon);
+    });
+}
+
+/* ── Open-Meteo DEM fallback ── */
+function fetchDEMFromInput() {
+  var raw = document.getElementById("coords").value;
+  var c   = parseCoords(raw);
+  if (!c) {
+    document.getElementById("errBox").textContent = "Enter valid coordinates first.";
+    document.getElementById("errBox").className = "err-box show";
+    return;
+  }
+  fetchDEM(c.lat, c.lon);
+}
+
+function fetchDEM(lat, lon) {
+  setBtnLoading("demBtn", true, true);
+  setElevNote("Fetching Copernicus terrain elevation\u2026", "idle");
+  document.getElementById("markBox").className = "mark-box";
+
+  fetch("https://api.open-meteo.com/v1/elevation?latitude=" + lat + "&longitude=" + lon)
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      setBtnLoading("demBtn", false, true);
+      if (data && data.elevation && data.elevation.length > 0) {
+        var elev = Math.round(data.elevation[0] * 10) / 10;
+        document.getElementById("elev").value = elev;
+        setElevNote("Approx. terrain elevation from Copernicus DEM (\u00b14 m). Override with surveyed AHD if available. Try SMES lookup for a more accurate value.", "ok-dem");
+      } else {
+        setElevNote("Elevation fetch failed. Enter height manually.", "err");
+      }
+    })
+    .catch(function() {
+      setBtnLoading("demBtn", false, true);
+      setElevNote("Could not fetch elevation. Check internet connection or enter height manually.", "err");
+    });
+}
+
+/* ── Calculate ── */
+function calculate() {
+  var raw   = document.getElementById("coords").value;
+  var elvV  = document.getElementById("elev").value.trim();
+  var errEl = document.getElementById("errBox");
+  var resEl = document.getElementById("results");
+  errEl.className = "err-box";
+  resEl.className = "results";
+
+  if (!raw.trim()) {
+    errEl.textContent = "Please paste coordinates from Google Maps or use the My Location button.";
+    errEl.className = "err-box show";
+    return;
+  }
+  var c = parseCoords(raw);
+  if (!c) {
+    errEl.textContent = "Could not read those coordinates. Paste them exactly as from Google Maps, e.g. -37.751775, 144.703350";
+    errEl.className = "err-box show";
+    return;
+  }
+
+  var lat  = c.lat;
+  var lon  = c.lon;
+  var phi  = d2r(lat);
+  var lam  = d2r(lon);
+  var zone = Math.floor((lon + 180) / 6) + 1;
+  var lam0 = d2r((zone - 1) * 6 - 177);
+  var dL   = lam - lam0;
+
+  var sinp = Math.sin(phi);
+  var cosp = Math.cos(phi);
+  var tanp = Math.tan(phi);
+  var N    = a / Math.sqrt(1 - e2 * sinp * sinp);
+  var eta2 = ep2 * cosp * cosp;
+  var t2   = tanp * tanp;
+  var p    = dL * cosp;
+
+  var A2   = (p*p) * (1 + eta2) / 2;
+  var A4   = (p*p*p*p) * (5 - 4*t2 + 14*eta2 - 58*t2*eta2 + 13*eta2*eta2 + 4*eta2*eta2*eta2) / 24;
+  var psf  = k0 * (1 + A2 + A4);
+
+  var E_approx = k0 * N * dL * cosp * (1 + (p*p/6) * (1 - t2 + eta2)) + 500000;
+  var gam      = -dL * sinp * (1 + (dL*dL * cosp*cosp / 3) * (1 + 3*eta2 + 2*eta2*eta2));
+  var gam_deg  = r2d(gam);
+
+  var hf   = NaN;
+  var csf  = NaN;
+  var elev = parseFloat(elvV);
+  if (!isNaN(elev)) { hf = R / (R + elev); csf = psf * hf; }
+
+  var ppm  = ((psf - 1) * 1e6).toFixed(1);
+  var sign = (psf - 1) >= 0 ? "+" : "";
+
+  document.getElementById("rPSF").textContent    = psf.toFixed(7);
+  document.getElementById("rPSFppm").textContent = sign + ppm + " ppm";
+  document.getElementById("rZone").textContent   = "Zone " + zone;
+  document.getElementById("rEast").textContent   = Math.round(E_approx).toLocaleString("en-AU");
+  document.getElementById("rConv").textContent   = gam_deg.toFixed(4) + "\u00b0";
+
+  var csfKpi = document.getElementById("csfKpi");
+  if (!isNaN(hf)) {
+    document.getElementById("rHF").textContent     = hf.toFixed(7);
+    document.getElementById("rHFsub").textContent  = "At " + elev + " m";
+    document.getElementById("rCSF").textContent    = csf.toFixed(7);
+    document.getElementById("rCSFsub").textContent = "PSF \u00d7 Height Factor";
+    csfKpi.className = "kpi accent";
+  } else {
+    document.getElementById("rHF").textContent     = "\u2014";
+    document.getElementById("rHFsub").textContent  = "No height entered";
+    document.getElementById("rCSF").textContent    = "\u2014";
+    document.getElementById("rCSFsub").textContent = "No height entered";
+    csfKpi.className = "kpi";
+  }
+
+  var diff    = psf - 1;
+  var absDiff = Math.abs(diff);
+  var dir = diff > 0
+    ? "Grid distances are <strong>longer<" + "/strong> than ground distances"
+    : diff < 0
+      ? "Grid distances are <strong>shorter<" + "/strong> than ground distances"
+      : "Grid and ground distances are <strong>equal<" + "/strong>";
+  var mmPerM = (absDiff * 1000).toFixed(2);
+  var elevSrc = document.getElementById("elevNote").className.indexOf("ok-smes") >= 0
+    ? " (height from SMES survey mark)" : "";
+  var txt = "<strong>PSF: " + psf.toFixed(7) + "<" + "/strong> (" + sign + ppm + " ppm). ";
+  txt += dir + " \u2014 a difference of <strong>" + mmPerM + " mm/m<" + "/strong>. ";
+  if (!isNaN(hf)) {
+    txt += "Combined Scale Factor <strong>" + csf.toFixed(7) + "<" + "/strong> at " + elev + " m" + elevSrc + ". Apply this to reduce ground distances to the MGA2020 grid plane.";
+  } else {
+    txt += "Fetch an AHD height above to also calculate the Combined Scale Factor.";
+  }
+  document.getElementById("interp").innerHTML = txt;
+
+  var sb  = document.getElementById("statusBar");
+  var stx = document.getElementById("statusTxt");
+  if (zone < 54 || zone > 57) {
+    sb.className = "status warn";
+    stx.textContent = "Warning: Location outside typical Victoria MGA zone range (54\u201356). Confirm zone is correct.";
+  } else {
+    sb.className = "status";
+    stx.textContent = "Calculation complete \u00b7 GDA2020 / MGA Zone " + zone + " \u00b7 Krueger series";
+  }
+
+  resEl.className = "results show";
+  resEl.scrollIntoView({behavior: "smooth", block: "nearest"});
+}
+
+document.addEventListener("keydown", function(e) { if (e.key === "Enter") calculate(); });
+
+</script>
+</body>
+</html>
